@@ -160,8 +160,8 @@ impl<'a> Weights<'a> {
             w.built.insert(format!("blk.{il}.ssm_alpha.weight"), Tensor { data: leak(a), ..half });
         }
         // Qwen4 (qwen4exp): one hyper-connection matmul `{p}down_inject` = the hc_down rows, then hc_n hc_inject rows
-        // (llama.cpp src/models/qwen4exp.cpp build_hc_mix). The MTP block carries them too, hence + n_nextn.
-        for il in 0..c.n_layer + c.n_nextn {
+        // (llama.cpp src/models/qwen4exp.cpp build_hc_mix). The MTP block carries them too (including standalone sidecars).
+        for il in 0..c.n_layer + c.n_nextn.max(1) {
             for p in ["hc_attn_", "hc_ffn_"] {
                 // Only an absent tensor is skipped (other architectures); a type or shape error stops the load.
                 let di = match w.layer(il, &format!("{p}down_inject.weight")) {
